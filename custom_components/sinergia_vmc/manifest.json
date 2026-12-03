@@ -1,6 +1,10 @@
 {
   "domain": "sinergia_vmc",
   "name": "Sinergia VMC (Modbus)",
+  "categories": [
+    "climate.fans_ventilation",
+    "climate.air_purifiers_humidifiers"
+  ],
   "codeowners": [
     "@riccardorossi92"
   ],
@@ -16,5 +20,5 @@
     "modbus-connection>=4.12",
     "sinergia-vmc-modbus==0.4.4"
   ],
-  "version": "0.9.13"
+  "version": "0.9.14"
 }

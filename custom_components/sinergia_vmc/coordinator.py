@@ -22,6 +22,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+try:
+    from homeassistant.helpers.update_coordinator import UpdateFailedUnreachable
+except ImportError:  # Home Assistant < 2026.12
+    UpdateFailedUnreachable = UpdateFailed
 from modbus_connection import (
     ModbusConnectionError,
     ModbusError,
@@ -123,6 +128,14 @@ class VmcCoordinator(DataUpdateCoordinator[None]):
         names = LIVE_COMPONENTS + CONFIG_COMPONENTS if poll_config else LIVE_COMPONENTS
         try:
             report = await self._async_poll(names)
+        except (ModbusConnectionError, ModbusTimeoutError) as err:
+            # Gateway/VMC non raggiungibile anche dopo il nuovo tentativo: dalla
+            # 2026.12 Home Assistant lo registra come informazione, non errore.
+            raise UpdateFailedUnreachable(
+                translation_domain=DOMAIN,
+                translation_key="unreachable",
+                translation_placeholders={"error": str(err)},
+            ) from err
         except ModbusError as err:
             # Connessione persa o nessuna risposta: HA riprova al prossimo
             # ciclo e, se accade durante il primo refresh, async_config_entry

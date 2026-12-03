@@ -90,6 +90,9 @@
   "exceptions": {
     "write_failed": {
       "message": "Writing {target} to the VMC failed: {error}"
+    },
+    "unreachable": {
+      "message": "VMC unreachable: {error}"
     }
   }
 }
