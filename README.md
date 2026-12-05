@@ -23,6 +23,8 @@ di Home Assistant.
 - **Sensori**: sonde temperatura/umidità, uscite ventilatori/compressore/serranda,
   stato unità, ore di funzionamento
 - **Sensori binari**: allarmi e ingressi/uscite digitali
+- **Allarmi Attivi**: codici degli allarmi in corso (es. `AL01, AL04`), con la
+  descrizione di ciascuno negli attributi
 - **Switch**: accensione, modalità estate/inverno, abilitazioni BMS
 - **Pulsanti**: reset degli allarmi a riarmo manuale AL02 (alta umidità) e
   AL12 (alta pressione compressore), sincronizzazione orologio

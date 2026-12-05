@@ -270,6 +270,82 @@ BAND_NAMES = {
 }
 
 
+# Descrizioni dalle tabelle allarmi dei manuali Sinergia (Modbus e uso) e
+# innova HRD H; i codici non elencati vengono mostrati senza descrizione.
+ALARM_DESCRIPTIONS: dict[int, str] = {
+    1: "Warning alta umidità",
+    2: "Allarme alta umidità",
+    3: "Alta temperatura acqua in estate",
+    4: "Bassa temperatura acqua in inverno",
+    11: "Pressostato bassa pressione compressore",
+    12: "Pressostato alta pressione compressore",
+    16: "Antigelo",
+    17: "Flussostato acqua",
+    18: "Allarme generico",
+    19: "Warning generico",
+    22: "Allarme filtri sporchi",
+    23: "Allarme filtri sporchi",
+    24: "Ore di funzionamento compressore",
+    25: "Errore configurazione I/O",
+    26: "Orologio RTC guasto o scollegato",
+    28: "Sonda temperatura ambiente/ripresa guasta o scollegata",
+    29: "Sonda temperatura esterna guasta o scollegata",
+    30: "Sonda temperatura acqua guasta o scollegata",
+    31: "Sonda temperatura espulsione guasta o scollegata",
+    34: "Sonda umidità ambiente/ripresa guasta o scollegata",
+    36: "Potenziometro remoto ventilatori guasto o scollegato",
+}
+
+
+class VmcActiveAlarmsSensor(VmcEntity, SensorEntity):
+    """Codici degli allarmi attivi, es. "AL01, AL04", dalle tre bitmask.
+
+    Bitmask 1 (768): bit0 = AL01 ... bit15 = AL16; bitmask 2 (769): bit0 =
+    AL17 ... bit15 = AL32; bitmask 3 (770): bit0 = AL33 ... bit6 = AL39.
+    """
+
+    _attr_icon = "mdi:alarm-light-outline"
+
+    def __init__(self, coordinator) -> None:
+        super().__init__(
+            coordinator,
+            "alarms",
+            "packed_1",
+            name="Allarmi Attivi",
+            unique_id_suffix="alarms_active_codes",
+        )
+
+    def _codes(self) -> list[int] | None:
+        masks = (self._component.packed_1, self._component.packed_2, self._component.packed_3)
+        if any(mask is None for mask in masks):
+            return None
+        return [
+            16 * word + bit + 1
+            for word, mask in enumerate(masks)
+            for bit in range(16)
+            if mask & (1 << bit)
+        ]
+
+    @property
+    def native_value(self) -> str | None:
+        codes = self._codes()
+        if codes is None:
+            return None
+        return ", ".join(f"AL{code:02d}" for code in codes) or "Nessuno"
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        codes = self._codes()
+        if codes is None:
+            return None
+        return {
+            "allarmi": [
+                {"codice": f"AL{code:02d}", "descrizione": ALARM_DESCRIPTIONS.get(code)}
+                for code in codes
+            ]
+        }
+
+
 class VmcScheduleDaySensor(VmcEntity, SensorEntity):
     """Programma a fasce di un giorno, es. "07:00 Economy, 10:00 Comfort"."""
 
@@ -320,4 +396,5 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities(VmcSensor(coordinator, spec) for spec in SENSORS)
+    async_add_entities([VmcActiveAlarmsSensor(coordinator)])
     async_add_entities(VmcScheduleDaySensor(coordinator, day) for day in TIME_BAND_DAYS)
