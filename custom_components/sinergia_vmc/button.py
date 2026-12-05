@@ -1,4 +1,4 @@
-"""Button: sincronizzazione orologio e azzeramento ore filtri."""
+"""Button: sincronizzazione orologio, azzeramento ore filtri, reset allarmi."""
 
 from __future__ import annotations
 
@@ -71,6 +71,22 @@ class VmcResetFilterHoursButton(VmcEntity, ButtonEntity):
         await self.coordinator.async_refresh_after_write()
 
 
+class VmcResetAlarmButton(VmcEntity, ButtonEntity):
+    """Reset di un allarme a riarmo manuale: scrittura a impulso, la scheda
+    riporta da sola il registro a 0."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_icon = "mdi:alarm-light-off-outline"
+
+    def __init__(self, coordinator, attr: str, name: str, unique_id_suffix: str) -> None:
+        super().__init__(
+            coordinator, "command", attr, name=name, unique_id_suffix=unique_id_suffix
+        )
+
+    async def async_press(self) -> None:
+        await self._async_write(True)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: SinergiaVmcConfigEntry,
@@ -78,5 +94,16 @@ async def async_setup_entry(
 ) -> None:
     coordinator = entry.runtime_data
     async_add_entities(
-        [VmcSyncClockButton(coordinator), VmcResetFilterHoursButton(coordinator)]
+        [
+            VmcSyncClockButton(coordinator),
+            VmcResetFilterHoursButton(coordinator),
+            VmcResetAlarmButton(
+                coordinator, "reset_alarm_al02",
+                "Reset Allarme AL02 (alta umidità)", "reset_alarm_al02",
+            ),
+            VmcResetAlarmButton(
+                coordinator, "reset_alarm_al12",
+                "Reset Allarme AL12 (alta pressione compressore)", "reset_alarm_al12",
+            ),
+        ]
     )

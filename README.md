@@ -24,6 +24,8 @@ di Home Assistant.
   stato unità, ore di funzionamento
 - **Sensori binari**: allarmi e ingressi/uscite digitali
 - **Switch**: accensione, modalità estate/inverno, abilitazioni BMS
+- **Pulsanti**: reset degli allarmi a riarmo manuale AL02 (alta umidità) e
+  AL12 (alta pressione compressore), sincronizzazione orologio
 - **Number**: setpoint e velocità ventilatori (anche in regolazione manuale)
 - **Fasce orarie**: fascia attiva (Comfort/Economy/Night/OFF), abilitazione
   della programmazione, setpoint Comfort, offset Economy/Night e velocità

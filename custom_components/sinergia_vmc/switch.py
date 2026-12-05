@@ -6,9 +6,11 @@ from dataclasses import dataclass
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import DOMAIN
 from .coordinator import SinergiaVmcConfigEntry
 from .entity import VmcEntity
 
@@ -24,7 +26,6 @@ class VmcSwitchSpec:
     unique_id_suffix: str
     diagnostic: bool = False
     enabled_default: bool = True
-    momentary: bool = False  # scrive True e poi si "riporta" da solo sul device
 
 
 SWITCHES: tuple[VmcSwitchSpec, ...] = (
@@ -78,17 +79,10 @@ SWITCHES: tuple[VmcSwitchSpec, ...] = (
         unique_id_suffix="priority_display_mode", diagnostic=True,
         enabled_default=False,
     ),
-    VmcSwitchSpec(
-        component="command", attr="reset_alarm_al02",
-        name="Reset Allarme AL02 (alta umidità)",
-        unique_id_suffix="reset_alarm_al02", diagnostic=True, momentary=True,
-    ),
-    VmcSwitchSpec(
-        component="command", attr="reset_alarm_al12",
-        name="Reset Allarme AL12 (alta pressione compressore)",
-        unique_id_suffix="reset_alarm_al12", diagnostic=True, momentary=True,
-    ),
 )
+
+
+RESET_ALARM_SUFFIXES = ("reset_alarm_al02", "reset_alarm_al12")
 
 
 class VmcSwitch(VmcEntity, SwitchEntity):
@@ -112,8 +106,6 @@ class VmcSwitch(VmcEntity, SwitchEntity):
         return self._raw_value
 
     async def async_turn_on(self, **kwargs) -> None:
-        # Per i registri a impulso (reset allarmi) la rilettura dopo la
-        # scrittura mostra lo stato reale: il dispositivo li azzera da solo.
         await self._async_write(True)
 
     async def async_turn_off(self, **kwargs) -> None:
@@ -126,4 +118,13 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     coordinator = entry.runtime_data
+    # Fino alla 0.9.14 i reset allarmi erano switch: ora sono pulsanti
+    # (button.py). Rimuove i vecchi switch dal registro, che altrimenti
+    # resterebbero come entità "non disponibili".
+    registry = er.async_get(hass)
+    for suffix in RESET_ALARM_SUFFIXES:
+        if entity_id := registry.async_get_entity_id(
+            "switch", DOMAIN, f"{entry.entry_id}_{suffix}"
+        ):
+            registry.async_remove(entity_id)
     async_add_entities(VmcSwitch(coordinator, spec) for spec in SWITCHES)
