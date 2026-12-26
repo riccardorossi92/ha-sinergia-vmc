@@ -22,7 +22,8 @@ di Home Assistant.
 
 - **Sensori**: sonde temperatura/umidità, uscite ventilatori/compressore/serranda,
   stato unità, ore di funzionamento
-- **Sensori binari**: allarmi e ingressi/uscite digitali
+- **Sensori binari**: allarme attivo, richieste della macchina, valvola acqua
+  e richiesta di integrazione da ingresso digitale
 - **Allarmi Attivi**: codici degli allarmi in corso (es. `AL01, AL04`), con la
   descrizione di ciascuno negli attributi
 - **Switch**: accensione, modalità estate/inverno, abilitazioni BMS
@@ -184,6 +185,13 @@ da Sinergia: sono stati ricavati incrociando una scansione completa dei
 registri con il manuale EVCO *c-pro 3 OEM DE* (l'ordine dei parametri coincide
 con quello dei registri). La scansione si può rifare con
 [`tools/modbus_scan.py`](tools/modbus_scan.py) (gateway Modbus TCP, sola lettura).
+
+**Ingressi/uscite digitali (registri 257, 384, 385).** Ogni segnale occupa 2
+bit. Il manuale non spiega i valori; dalle letture risultano 0 = spento,
+1 = acceso, 2 = non configurato: le coppie "Not Used" valgono 2 ed è la stessa
+codifica che il manuale indica per la serranda di ricircolo. *Valvola Acqua*
+(384, bit 10-11) è stata vista aperta in deumidifica e chiusa a deumidifica
+ferma; l'apertura durante l'integrazione di calore è ancora da osservare.
 
 Registri volutamente esclusi (da aggiungere dopo verifica sul campo):
 gruppo "COMANDI TEST" (PT01-PT11).
